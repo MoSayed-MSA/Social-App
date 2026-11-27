@@ -14,4 +14,8 @@ export abstract class AbstractRepo<T> {
   async delete(filter:QueryFilter<T>){
     return this.model.deleteOne(filter)
   }
+
+  async getOne(filter:QueryFilter<T>){
+    return this.model.findOne(filter )
+  }
 }

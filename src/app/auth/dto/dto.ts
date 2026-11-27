@@ -4,7 +4,7 @@ export interface RegisterDto {
   username: string;
   email: string;
   password: string;
-  gender?: Gender;
+  gender: Gender;
 }
 
 export interface LoginDto {

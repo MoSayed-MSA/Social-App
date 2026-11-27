@@ -1,5 +1,6 @@
+// import "reflect-metadata";
 import express from "express";
-import { connectDB } from "./common/db/connection.js";
+import { connectDB } from "./lib/db/connection.js";
 import router from "./routes.js";
 
 export function createApp() {

@@ -11,3 +11,11 @@ export interface LoginDto {
   email: string;
   password: string;
 }
+
+export interface VerifyOTPDto {
+  email: string;
+  code: string;
+}
+export interface SendOTPDto {
+  email: string;
+}

@@ -6,4 +6,8 @@ export interface IUser {
     password : string;
     gender : Gender
     Provider : Provider
+    isVerified?: boolean;
+    twoStepVerification?: boolean;
+    isDeleted?: boolean;
+    profilePic?: string;
 }

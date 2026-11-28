@@ -13,7 +13,11 @@ const userSchema = new Schema<IUser>({
         } 
     },
     gender : { type: String, enum: Gender, required: true },
-    Provider : { type: String, enum: Provider, required: true }
+    Provider : { type: String, enum: Provider, required: true },
+    isVerified: { type: Boolean, default: false },
+    twoStepVerification: { type: Boolean, default: false },
+    isDeleted: { type: Boolean, default: false },
+    profilePic: { type: String }
 }, { timestamps: true });
 
 const User = model<IUser>("User", userSchema);

@@ -11,7 +11,8 @@
     "multer": "^2.5.0",
     "node-mailjet": "^6.0.11",
     "nodemailer": "^10.6.1",
-    "tsyringe": "^4.10.0"
+    "tsyringe": "^4.10.0",
+    "zod": "^4.6.7"
   },
   "name": "social-app",
   "version": "1.0.0",

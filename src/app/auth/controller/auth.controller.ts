@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import authService, { AuthService } from "../service/auth.service.js";
+import { timeToMS } from "../../../pkg/utails/time.js";
 
 export class AuthController {
   private readonly authService: AuthService = authService;
@@ -47,16 +48,20 @@ export class AuthController {
   login = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const tokens = await this.authService.login(req.body);
-      // no tokens means 2-step verification is enabled and a code was emailed
-      if (!tokens) {
-        return res.status(200).json({
-          success: true,
-          message: "2-step verification code sent to your email"
-        })
-      }
+
+      res.cookie("access_token", tokens!.accessToken, {
+        httpOnly: true,
+        maxAge: timeToMS(1, 'h'),
+      });
+      res.cookie("refresh_token", tokens!.refreshToken, {
+        httpOnly: true,
+        maxAge: timeToMS(7, 'day'),
+        path: '/api/auth/refresh-token'
+      });
+
       return res.status(200).json({
         success: true,
-        Data: tokens
+        message: "Logged in successfully"
       })
     } catch (error) {
       next(error)
@@ -65,11 +70,16 @@ export class AuthController {
 
   refreshAccessToken = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const accessToken = await this.authService.refreshAccessToken(req.body);
-      return res.status(200).json({
+      const accessToken = await this.authService.refreshAccessToken(req.cookies?.refresh_token);
+
+      res.cookie("access_token", accessToken, {
+        httpOnly: true,
+        maxAge: timeToMS(1, 'h'), // 1 hour
+      });
+      res.status(200).json({
         success: true,
-        Data: { accessToken }
-      })
+        message: "Access token refreshed successfully"
+      });
     } catch (error) {
       next(error)
     }

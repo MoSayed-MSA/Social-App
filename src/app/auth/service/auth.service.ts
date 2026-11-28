@@ -150,14 +150,14 @@ export class AuthService {
 
     }
 
-    async refreshAccessToken(incomingRefreshToken: RefreshToken) {
+    async refreshAccessToken(incomingRefreshToken: string) {
         if (!incomingRefreshToken) {
             throw new AppError("Refresh token missing", 401);
         }
 
         try {
             // Verify signature and expiration using the refresh secret
-            const decoded = verifyRefreshToken(incomingRefreshToken.refreshToken);
+            const decoded = verifyRefreshToken(incomingRefreshToken);
 
             // Optional: Check if user still exists and isn't deleted
             const user = await this.userRepository.getOne({ email: decoded.email });
@@ -170,7 +170,7 @@ export class AuthService {
                 email: user.email
             };
 
-            const newAccessToken = generateRefreshToken(payload, '1h'); // Generate a new access token with a 1-hour expiration
+            const newAccessToken = generateToken(payload, '1h'); // Generate a new access token with a 1-hour expiration
             return newAccessToken;
 
         } catch (error) {

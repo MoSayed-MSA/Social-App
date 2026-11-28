@@ -19,3 +19,18 @@ export interface VerifyOTPDto {
 export interface SendOTPDto {
   email: string;
 }
+
+export interface RefreshToken {
+  refreshToken: string;
+}
+
+export interface ForgetPasswordDto {
+  email: string;
+  newPassword: string;
+  confirmPassword: string;
+  code: string;
+}
+
+export interface GoogleLoginDto {
+  idToken: string;
+}

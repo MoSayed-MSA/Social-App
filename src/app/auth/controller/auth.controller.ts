@@ -43,5 +43,60 @@ export class AuthController {
       next(error)
     }
   }
+
+  login = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const tokens = await this.authService.login(req.body);
+      // no tokens means 2-step verification is enabled and a code was emailed
+      if (!tokens) {
+        return res.status(200).json({
+          success: true,
+          message: "2-step verification code sent to your email"
+        })
+      }
+      return res.status(200).json({
+        success: true,
+        Data: tokens
+      })
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  refreshAccessToken = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const accessToken = await this.authService.refreshAccessToken(req.body);
+      return res.status(200).json({
+        success: true,
+        Data: { accessToken }
+      })
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  forgetPassword = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await this.authService.forgetPassword(req.body);
+      return res.status(200).json({
+        success: true,
+        message: "Password updated successfully"
+      })
+    } catch (error) {
+      next(error)
+    }
+  }
+
+  loginWithGoogle = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const tokens = await this.authService.loginWithGoogle(req.body);
+      return res.status(200).json({
+        success: true,
+        Data: tokens
+      })
+    } catch (error) {
+      next(error)
+    }
+  }
 }
 export default new AuthController();

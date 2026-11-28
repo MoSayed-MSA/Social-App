@@ -1,11 +1,14 @@
 import { cacheProvider } from "../../../lib/cache/init.js";
 import { sendEmail } from "../../../lib/email/email.js";
-import { Provider } from "../../../lib/enums/enum.js";
-import { hashPassword } from "../../../lib/security/bcrypt.js";
+import { Gender, Provider } from "../../../lib/enums/enum.js";
+import { comparePassword, hashPassword } from "../../../lib/security/bcrypt.js";
+import { generateRefreshToken, generateToken, verifyRefreshToken } from "../../../lib/security/jwt.js";
+import { verifyGoogleAccount } from "../../../lib/utils/google-Oauth.js";
+import { AppError } from "../../../pkg/error/error.js";
 import { generate0TPCode } from "../../../pkg/utails/otp.js";
 import { timeToMS } from "../../../pkg/utails/time.js";
 import userRepository, { UserRepository } from "../../user/repository/user.repository.js";
-import { LoginDto, RegisterDto, SendOTPDto, VerifyOTPDto } from "../dto/dto.js";
+import { ForgetPasswordDto, GoogleLoginDto, LoginDto, RefreshToken, RegisterDto, SendOTPDto, VerifyOTPDto } from "../dto/dto.js";
 import { authErrors } from "../utils/error.js";
 
 export class AuthService {
@@ -46,6 +49,47 @@ export class AuthService {
         await sendEmail(registerDto.email, "Verify your email", `<p>Your OTP is: <h1>${otp}</h1></p>`);
 
         return createdUser;
+    }
+
+    async login(loginDto: LoginDto) {
+
+        //check if user exist and ferified
+        const user = await this.userRepository.getOne({ email: loginDto.email })
+        if (!user) {
+            throw authErrors.userNotExist()
+        }
+
+        if (user.isVerified == false) {
+            throw authErrors.userNotVerified()
+        }
+
+        //check pasword
+        const checkPass = await comparePassword(loginDto.password, user.password as string)
+        if (!checkPass) {
+            throw new AppError("password is not correct", 400)
+        }
+
+        //check two step verification
+        if (user.twoStepVerification === true) {
+            const code = generate0TPCode();
+
+            await cacheProvider.set(`OTP:${loginDto.email}`, code, 180);
+
+            await sendEmail(loginDto.email, '2 step verification email code', `<h3> Your OTP to Login is ${code}</h3>`);
+
+            return
+        }
+
+        //generate JWT token
+        const payload = {
+            userId: user._id.toString(),
+            email: user.email
+        };
+        const accessToken = generateToken(payload, '1h')
+        const refreshToken = generateRefreshToken(payload, '7d');
+
+        return { accessToken, refreshToken }
+
     }
 
     async verifyOTP(verifyOTPDto: VerifyOTPDto) {
@@ -106,137 +150,27 @@ export class AuthService {
 
     }
 
-    async verify2StepOTP(email, code) {
-        // check user exist
-        const userExisting = await authRepo.getOne(email)
-        if (!userExisting) {
-            throw userNotExist
-        }
-
-        //check if user verified
-        if (userExisting.isVerified === false) {
-            throw userNotVerified
-        }
-
-        //check OTP exist
-        const cachedOtp = await cacheProvider.get(`OTP:${email}`);
-        if (!cachedOtp) {
-            throw OtpExpired
-        }
-
-
-        if (cachedOtp !== code) {
-            throw OtpNotMatch;
-        }
-
-        // make user verified
-        if (code = cachedOtp) {
-            await authRepo.updateUserStatus(email, userExisting.isVerified = true)
-        }
-
-        //delete used otp
-        await cacheProvider.del(`OTP:${email}`);
-
-        //generate JWT token
-        const payload = {
-            userId: userExisting._id,
-            email: userExisting.email
-        };
-        const accessToken = await generateToken(payload, '1h')
-        const refreshToken = generateRefreshToken(payload, '7d');
-
-        return { accessToken, refreshToken }
-
-    }
-
-    async enable2StepVeification(email, otp) {
-        // check user exist
-        const userExisting = await authRepo.getOne(email)
-        if (!userExisting) {
-            throw userNotExist
-        }
-
-        //check OTP exist
-        const cachedOtp = await cacheProvider.get(`OTP:${email}`);
-        if (!cachedOtp) {
-            throw OtpExpired
-        }
-
-        if (cachedOtp !== otp) {
-            throw OtpNotMatch;
-        }
-
-        // enable 2 step 
-        if (otp = cachedOtp) {
-            await authRepo.updateUserByEmail(email, { twoStepVerification: true })
-        }
-
-        //delete used otp
-        await cacheProvider.del(`OTP:${email}`);
-    }
-
-    async login(email, password) {
-
-        //check if user exist and ferified
-        const user = await authRepo.getOne(email)
-        if (!user) {
-            throw userNotExist
-        }
-
-        if (user.isVerified == false) {
-            throw userNotVerified
-        }
-
-        //check pasword
-        const checkPass = await comparePassword(password, user.password)
-        if (!checkPass) {
-            throw new AppError("password is not correct", 400)
-        }
-
-        //check two step verification
-        if (user.twoStepVerification === true) {
-            const code = generate0TPCode();
-
-            await cacheProvider.set(`OTP:${email}`, code, 180);
-
-            await sendEmail(email, '2 step verification email code', `<h3> Your OTP to Login is ${code}</h3>`);
-
-            return
-        }
-
-        //generate JWT token
-        const payload = {
-            userId: user._id,
-            email: user.email
-        };
-        const accessToken = await generateToken(payload, '1h')
-        const refreshToken = generateRefreshToken(payload, '7d');
-
-        return { accessToken, refreshToken }
-
-    }
-
-    async refreshAccessToken(incomingRefreshToken) {
+    async refreshAccessToken(incomingRefreshToken: RefreshToken) {
         if (!incomingRefreshToken) {
             throw new AppError("Refresh token missing", 401);
         }
 
         try {
             // Verify signature and expiration using the refresh secret
-            const decoded = verifyRefreshToken(incomingRefreshToken);
+            const decoded = verifyRefreshToken(incomingRefreshToken.refreshToken);
 
             // Optional: Check if user still exists and isn't deleted
-            const user = await authRepo.getOne(decoded.email);
+            const user = await this.userRepository.getOne({ email: decoded.email });
             if (!user || user.isDeleted) {
                 throw new AppError("User no longer exists", 403);
             }
 
             const payload = {
-                userId: user._id,
+                userId: user._id.toString(),
                 email: user.email
             };
 
-            const newAccessToken = generateAccessToken(payload, '1h');
+            const newAccessToken = generateRefreshToken(payload, '1h'); // Generate a new access token with a 1-hour expiration
             return newAccessToken;
 
         } catch (error) {
@@ -244,57 +178,50 @@ export class AuthService {
         }
     }
 
-    async forgetPassword(email, code, newPassword) {
+    async forgetPassword(forgetPasswordDto: ForgetPasswordDto) {
         // 1. check OTP
-        const cachedOtp = await cacheProvider.get(`OTP:${email}`);
-        if (!cachedOtp) throw OtpExpired;
-        if (cachedOtp !== code) throw OtpNotMatch;
+        const cachedOtp = await cacheProvider.get(`OTP:${forgetPasswordDto.email}`);
+        if (!cachedOtp) throw authErrors.userNotSignUp();
+        if (cachedOtp !== forgetPasswordDto.code) throw authErrors.otpNotMatch();
 
         // 2. update user password
-        const hashPass = await hashPassword(newPassword)
-        await authRepo.updateUserByEmail(email, { password: hashPass })
+        const hashPass = await hashPassword(forgetPasswordDto.newPassword)
+        await this.userRepository.update({ email: forgetPasswordDto.email }, { password: hashPass })
 
         //3. delete OTPs 
-        await cacheProvider.del(`OTP:${email}`);
+        await cacheProvider.del(`OTP:${forgetPasswordDto.email}`);
     }
 
-    async loginWithGoogle(idToken) {
-        // verify google account
-        const payload = await verifyGoogleAccount(idToken)
-        //check user existance
-        const user = await authRepo.getOne(payload.email)
-        // if user not exist, create token and return
+    async loginWithGoogle(googleLoginDto: GoogleLoginDto) {
+        const payload = await verifyGoogleAccount(googleLoginDto.idToken);
+
+        if (!payload?.email) {
+            throw new AppError("Invalid Google account payload", 400);
+        }
+
+        let user = await this.userRepository.getOne({ email: payload.email });
+
         if (!user) {
-            return generateToken({ email: payload.email, id: user._id })
-        }
-        // if user not exist create new user with token
-        const new_user = await authRepo.createUser({
-            name: payload.name,
-            email: payload.email,
-            proiver: 'Google',
-            isVerified: true
-        })
-        const token = generateToken({ email: new_user.email, id: new_user._id })
-        const refreshToken = generateRefreshToken({ email: new_user.email, id: new_user._id }, '7d')
-
-        return { token, refreshToken }
-    }
-
-    async getAllUsers() {
-        const users = await this.userRepository.getAllUsers()
-        return users
-    }
-
-    async ProfilePic(user, path) {
-        if (user.profilePic) {
-            try {
-                fs.unlinkSync(user.profilePic);
-            } catch (e) {
-
-            }
+            user = await this.userRepository.create({
+                name: payload.name ?? payload.email.split("@")[0],
+                email: payload.email,
+                gender: Gender.MALE,
+                Provider: Provider.GOOGLE,
+                isVerified: true,
+            });
+        } else if (user.isDeleted) {
+            throw new AppError("User account is deleted", 403);
         }
 
-        await authRepo.updateUserByEmail(user.email, { profilePic: path });
+        const tokenPayload = {
+            userId: user._id.toString(),
+            email: user.email,
+        };
+
+        const accessToken = generateToken(tokenPayload, "1h");
+        const refreshToken = generateRefreshToken(tokenPayload, "7d");
+
+        return { accessToken, refreshToken };
     }
 
 }

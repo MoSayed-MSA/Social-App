@@ -1,3 +1,4 @@
+import { inject, injectable } from "tsyringe";
 import { cacheProvider } from "../../../lib/cache/init.js";
 import { sendEmail } from "../../../lib/email/email.js";
 import { Gender, Provider } from "../../../lib/enums/enum.js";
@@ -10,11 +11,11 @@ import { timeToMS } from "../../../pkg/utails/time.js";
 import userRepository, { UserRepository } from "../../user/repository/user.repository.js";
 import { ForgetPasswordDto, GoogleLoginDto, LoginDto, RefreshToken, RegisterDto, SendOTPDto, VerifyOTPDto } from "../dto/dto.js";
 import { authErrors } from "../utils/error.js";
+import { TOKENS } from "../../../lib/DI/tokens.js";
 
+@injectable()
 export class AuthService {
-    private readonly userRepository: UserRepository = userRepository;
-
-    constructor() {
+    constructor(@inject(TOKENS.AuthRepository) private readonly userRepository: UserRepository) {
 
     }
 
@@ -225,5 +226,3 @@ export class AuthService {
     }
 
 }
-
-export default new AuthService();

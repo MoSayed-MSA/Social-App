@@ -1,4 +1,4 @@
-// import "reflect-metadata";
+import "reflect-metadata";
 import cookieParser from "cookie-parser";
 import express, { type NextFunction, type Request, type Response } from "express";
 import { connectDB } from "./lib/db/connection.js";

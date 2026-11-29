@@ -1,11 +1,13 @@
 import { Request, Response, NextFunction } from "express";
-import authService, { AuthService } from "../service/auth.service.js";
+import { AuthService } from "../service/auth.service.js";
 import { timeToMS } from "../../../pkg/utails/time.js";
+import { inject, injectable } from "tsyringe";
+import { TOKENS } from "../../../lib/DI/tokens.js";
 
+@injectable()
 export class AuthController {
-  private readonly authService: AuthService = authService;
 
-  constructor() {
+  constructor(@inject(TOKENS.AuthService) private readonly authService: AuthService) {
 
   }
 
@@ -109,4 +111,3 @@ export class AuthController {
     }
   }
 }
-export default new AuthController();

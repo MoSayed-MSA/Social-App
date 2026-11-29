@@ -1,7 +1,11 @@
 import { Router } from "express";
-import authController from "./controller/auth.controller.js";
-
+import container from "../../lib/DI/container"
+import { AuthController } from "./controller/auth.controller.js";
+import { TOKENS } from "../../lib/DI/tokens.js";
 const authRouter = Router();
+
+
+const authController = container.resolve<AuthController>(TOKENS.AuthController)
 
 authRouter.post("/register", authController.register);
 authRouter.post("/verify-otp", authController.verifyOTP);

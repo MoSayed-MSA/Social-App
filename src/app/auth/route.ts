@@ -1,5 +1,5 @@
 import { Router } from "express";
-import container from "../../lib/DI/container"
+import container from "../../lib/DI/container.js"
 import { AuthController } from "./controller/auth.controller.js";
 import { TOKENS } from "../../lib/DI/tokens.js";
 const authRouter = Router();

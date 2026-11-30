@@ -16,4 +16,3 @@ export class AuthRepository extends AbstractRepo<IUser> {
 
 }
 
-export default new AuthRepository();

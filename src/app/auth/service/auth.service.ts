@@ -8,14 +8,14 @@ import { verifyGoogleAccount } from "../../../lib/utils/google-Oauth.js";
 import { AppError } from "../../../pkg/error/error.js";
 import { generate0TPCode } from "../../../pkg/utails/otp.js";
 import { timeToMS } from "../../../pkg/utails/time.js";
-import userRepository, { UserRepository } from "../../user/repository/user.repository.js";
+import { AuthRepository } from "../repository/auth.repository.js";
 import { ForgetPasswordDto, GoogleLoginDto, LoginDto, RefreshToken, RegisterDto, SendOTPDto, VerifyOTPDto } from "../dto/dto.js";
 import { authErrors } from "../utils/error.js";
 import { TOKENS } from "../../../lib/DI/tokens.js";
 
 @injectable()
 export class AuthService {
-    constructor(@inject(TOKENS.AuthRepository) private readonly userRepository: UserRepository) {
+    constructor(@inject(TOKENS.AuthRepository) private readonly userRepository: AuthRepository) {
 
     }
 

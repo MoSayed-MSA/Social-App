@@ -10,18 +10,18 @@ const schema = new Schema<IPost>({
         maxlength: 200
     },
     userId: {
-        type: Schema. Types. ObjectId,
-        ref: 'User',
+        type: Schema.Types.ObjectId,
+        ref: "User",
         required: true
     },
-    commentsCount: {
-        type: Number,
-        default: 0
-    },
-    reactionsCount: {
-        type: Number,
-        default: 0
-    }
-})
+    commentsCount: { type: Number, default: 0 },
+    reactionsCount: { type: Number, default: 0 },
+    alowsComments: { type: Boolean, default: true },
+    isDeleted: { type: Boolean, default: false }
+}, { timestamps: true })
 
-export const Post = model('Post',schema)
+schema.index({ userId: 1, createdAt: -1 })
+
+const Post = model<IPost>("Post", schema)
+
+export default Post;

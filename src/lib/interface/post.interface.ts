@@ -1,9 +1,10 @@
-import { Types } from "mongoose"
+import { Types } from "mongoose";
 
-export interface IPost{
+export interface IPost {
     content: string;
-    userId: Types.ObjectId; 
-    commentsCount: number;
-    reactionsCount: number;
-    alowsComments: boolean;
+    userId: Types.ObjectId;
+    commentsCount?: number;
+    reactionsCount?: number;
+    alowsComments?: boolean;
+    isDeleted?: boolean;
 }

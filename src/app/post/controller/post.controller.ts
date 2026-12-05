@@ -22,7 +22,11 @@ export class PostController {
 
   getAll = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await this.postService.getPosts(req.query);
+      const data = await this.postService.getPosts({
+        page: req.query.page as string | undefined,
+        limit: req.query.limit as string | undefined,
+        viewerId: req.user!.userId,
+      });
       return res.status(200).json({ success: true, Data: data })
     } catch (error) {
       next(error)
@@ -43,7 +47,7 @@ export class PostController {
 
   getById = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const post = await this.postService.getPostById(req.params.id as string);
+      const post = await this.postService.getPostById(req.params.id as string, req.user!.userId);
       return res.status(200).json({ success: true, Data: post })
     } catch (error) {
       next(error)
@@ -66,7 +70,6 @@ export class PostController {
   remove = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await this.postService.deletePost({
-        ...req.body,
         userId: req.user!.userId,
         postId: req.params.id as string,
       });

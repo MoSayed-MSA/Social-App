@@ -1,7 +1,7 @@
 import { inject, injectable } from "tsyringe";
 import { AbstractRepo } from "../../../lib/db/abstract.reop.js";
-import { IUser } from "../../../lib/interface/user.interface.js";
-import User from "../model/auth.model.js";
+import User from "../../user/model/user.model.js";
+import { IUser } from "../../user/interface/user.interface.js";
 
 @injectable()
 export class AuthRepository extends AbstractRepo<IUser> {

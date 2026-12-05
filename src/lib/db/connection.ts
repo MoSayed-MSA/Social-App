@@ -1,8 +1,5 @@
 import mongoose from "mongoose";
-import dotenv from "dotenv";
 import { env } from "../config/env.js";
-
-dotenv.config();
 
 export const connectDB = async () => {
   try {

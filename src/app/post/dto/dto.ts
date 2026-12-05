@@ -16,6 +16,10 @@ export interface GetPostsQueryDto {
     limit?: string | number;
 }
 
+export interface GetFeedQueryDto extends GetPostsQueryDto {
+    viewerId: string;
+}
+
 export interface GetUserPostsDto extends GetPostsQueryDto {
     userId: string;
 }

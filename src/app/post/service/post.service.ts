@@ -2,12 +2,16 @@ import { inject, injectable } from "tsyringe";
 import { isValidObjectId, Types } from "mongoose";
 import { TOKENS } from "../../../lib/DI/tokens.js";
 import { PostRepository } from "../repository/post.repository.js";
-import { CreatePostDto, DeletePostDto, GetPostsQueryDto, GetUserPostsDto, UpdatePostDto } from "../dto/dto.js"; import { postErrors } from "../utils/error.js";
+import { PrivacyService } from "../../user/service/privacy.service.js";
+import { CreatePostDto, DeletePostDto, GetFeedQueryDto, GetPostsQueryDto, GetUserPostsDto, UpdatePostDto } from "../dto/dto.js"; import { postErrors } from "../utils/error.js";
 
 @injectable()
 export class PostService {
 
-    constructor(@inject(TOKENS.PostRepository) private readonly postRepository: PostRepository) { }
+    constructor(
+        @inject(TOKENS.PostRepository) private readonly postRepository: PostRepository,
+        @inject(TOKENS.PrivacyService) private readonly privacyService: PrivacyService,
+    ) { }
 
     private pagination(query: GetPostsQueryDto) {
         const page = Math.max(Number(query.page) || 1, 1);
@@ -36,19 +40,21 @@ export class PostService {
         });
     }
 
-    async getPostById(id: string) {
+    async getPostById(id: string, viewerId: string) {
         this.assertId(id);
         const post = await this.postRepository.findActiveById(id);
         if (!post) throw postErrors.notFound();
+
+        // Private / blocked / deleted-author posts answer 404 so their existence is not revealed.
+        const access = await this.privacyService.getContentAccess(viewerId, post.userId.toString());
+        if (access !== "allowed") throw postErrors.notFound();
         return post;
     }
 
-    async getPosts(query: GetPostsQueryDto) {
+    async getPosts(query: GetFeedQueryDto) {
         const { page, limit, skip } = this.pagination(query);
-        const [posts, total] = await Promise.all([
-            this.postRepository.findFeed({ skip, limit }),
-            this.postRepository.countFeed(),
-        ]);
+        const { privateAllowedIds, hiddenIds } = await this.privacyService.getFeedVisibility(query.viewerId);
+        const { posts, total } = await this.postRepository.findVisibleFeed(privateAllowedIds, hiddenIds, { skip, limit });
         return { posts, page, limit, total };
     }
 

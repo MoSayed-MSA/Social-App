@@ -1,6 +1,10 @@
 import multer, { diskStorage, type FileFilterCallback } from "multer";
 import type { Request } from "express";
 import { AppError } from "../error/error.js";
+import { mkdirSync } from "node:fs";
+
+export const UPLOADS_DIR = "uploads";
+mkdirSync(UPLOADS_DIR, { recursive: true });
 
 function fileUpload(allowedTypes: string[] = ["image/png", "image/jpeg"]) {
   return multer({
@@ -16,7 +20,7 @@ function fileUpload(allowedTypes: string[] = ["image/png", "image/jpeg"]) {
     },
     storage: diskStorage({
       destination: function (req, file, cb) {
-        cb(null, "uploads");
+        cb(null, UPLOADS_DIR);
       },
       filename: function (req, file, cb) {
         cb(null, `${Date.now()}-${file.originalname}`);

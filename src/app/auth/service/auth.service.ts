@@ -56,7 +56,7 @@ export class AuthService {
 
         //check if user exist and ferified
         const user = await this.userRepository.getOne({ email: loginDto.email })
-        if (!user) {
+        if (!user || user.isDeleted) {
             throw authErrors.userNotExist()
         }
 

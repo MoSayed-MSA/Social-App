@@ -9,3 +9,7 @@ export enum Provider {
     FACEBOOK = "facebook",
     APPLE = "apple"
 }
+export enum FollowStatus {
+    ACTIVE = "active",
+    PENDING = "pending"
+}

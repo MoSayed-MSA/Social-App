@@ -31,10 +31,6 @@ export class FollowService {
         if (!isValidObjectId(id)) throw userErrors.invalidId();
     }
 
-    /**
-     * Applies the side effects of a follow becoming active (or ceasing to be):
-     * counters in MongoDB (the source of truth) and the Redis sets (a cache).
-     */
     private async applyActiveFollow(followerId: string, followingId: string, delta: 1 | -1) {
         await Promise.all([
             this.userRepository.incrementCounters(followerId, { followingCount: delta }),

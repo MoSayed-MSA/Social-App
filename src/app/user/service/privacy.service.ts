@@ -6,18 +6,11 @@ import { BlockListRepo } from "../repository/block-list.repo.js";
 import { FollowRepo } from "../repository/follow.repo.js";
 import { FriendListRepo } from "../repository/friend-list.repo.js";
 
-/**
- * - "allowed":  viewer may see the owner's content
- * - "notFound": owner does not exist or is soft-deleted
- * - "blocked":  either user has blocked the other
- * - "private":  owner is private and viewer is neither an active follower nor a friend
- */
+
 export type ContentAccess = "allowed" | "notFound" | "blocked" | "private";
 
 export interface FeedVisibility {
-    // Authors whose posts the viewer may see even if their account is private.
     privateAllowedIds: string[];
-    // Authors hidden from the viewer entirely (block-list in either direction).
     hiddenIds: string[];
 }
 

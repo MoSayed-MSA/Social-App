@@ -22,7 +22,6 @@ export class CommentRepository extends AbstractRepo<IComment> {
         return comment.populate("userId", AUTHOR_FIELDS)
     }
 
-    // `excludeUserIds` hides comments written by those users (e.g. block-list relations).
     async findByPost(postId: string, options: FindOptions, excludeUserIds: string[] = []) {
         return this.model
             .find({ postId, isDeleted: false, userId: { $nin: excludeUserIds } })
